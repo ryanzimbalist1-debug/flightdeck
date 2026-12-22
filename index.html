@@ -37,6 +37,9 @@
   <!-- Applies the saved light/dark choice immediately, before the page paints (avoids a flash) -->
   <script>
     try {
+      if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
+    } catch (e) {}
+    try {
       var t = localStorage.getItem('flightdeck-theme');
       if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
     } catch (e) {}
@@ -198,6 +201,20 @@
       display: grid;
       place-items: center;
       border-radius: 50%;
+    }
+
+    /* ===== EMBED MODE (?embed=1): used when this page is shown inside the EFB, which supplies its own title, clock and theme button ===== */
+
+    html.embed header h1,
+    html.embed header p,
+    html.embed header .sim,
+    html.embed #utc,
+    html.embed #theme,
+    html.embed #fly {
+      display: none;
+    }
+    html.embed #flt {
+      margin-left: auto;
     }
 
     /* ===== AIRPLANE-BUTTON ANIMATIONS: layers used by the regular animations ===== */
@@ -2423,6 +2440,12 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5C13 2.67 12.33 2 11.5 2S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
     </button>
   </header>
+
+  <script>
+    // Inside the EFB the Home button returns to the aircraft list, so it is labelled "Aircraft".
+    if (document.documentElement.classList.contains('embed'))
+      document.querySelector('#home span').textContent = 'Aircraft';
+  </script>
 
   <!-- PAGE LAYOUT: sidebar (checklist pages only) + main column.
        Both are filled in by the script (renderSide / renderMain). -->
@@ -4959,6 +4982,17 @@
       }
       paintTheme();
     }
+
+    // Follows a light/dark change made in another window of this site (for example the EFB).
+    window.addEventListener('storage', function (e) {
+      if (e.key !== 'flightdeck-theme')
+        return;
+      if (e.newValue === 'light' || e.newValue === 'dark')
+        document.documentElement.dataset.theme = e.newValue;
+      else
+        delete document.documentElement.dataset.theme;
+      paintTheme();
+    });
 
     // Updates the UTC clock in the top bar.
     function tickUtc() {
